@@ -1,0 +1,80 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function ownsUserData(userId) {
+      return request.auth != null && request.auth.uid == userId;
+    }
+
+    function validSchedule(resourceId) {
+      return request.resource.data.deleted == true
+        ? request.resource.data.keys().hasOnly(['deleted', 'updatedAt'])
+          && request.resource.data.updatedAt is number
+        : request.resource.data.keys().hasOnly([
+          'id', 'title', 'notes', 'kind', 'startDate', 'startTime', 'endTime',
+          'repeat', 'reminderMinutes', 'completedDates', 'updatedAt', 'deleted'
+        ])
+      && request.resource.data.keys().hasAll([
+        'id', 'title', 'notes', 'kind', 'startDate', 'startTime', 'endTime',
+        'repeat', 'reminderMinutes', 'completedDates', 'updatedAt', 'deleted'
+      ])
+      && request.resource.data.id == resourceId
+      && request.resource.data.title is string
+      && request.resource.data.title.size() > 0
+      && request.resource.data.title.size() <= 120
+      && request.resource.data.notes is string
+      && request.resource.data.notes.size() <= 1000
+      && request.resource.data.kind in ['task', 'event']
+      && request.resource.data.startDate.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
+      && request.resource.data.startTime.matches('^([01][0-9]|2[0-3]):[0-5][0-9]$')
+      && request.resource.data.endTime.matches('^([01][0-9]|2[0-3]):[0-5][0-9]$')
+      && request.resource.data.repeat in ['none', 'daily', 'weekly', 'monthly', 'yearly']
+      && (request.resource.data.reminderMinutes == null || request.resource.data.reminderMinutes in [0, 5, 15, 30, 60])
+      && request.resource.data.completedDates is list
+      && request.resource.data.completedDates.size() <= 10000
+      && request.resource.data.updatedAt is number
+      && request.resource.data.deleted == false
+      && request.resource.data.deleted is bool;
+    }
+
+    function validTransaction(resourceId) {
+      return request.resource.data.deleted == true
+        ? request.resource.data.keys().hasOnly(['deleted', 'updatedAt'])
+          && request.resource.data.updatedAt is number
+        : request.resource.data.keys().hasOnly([
+          'id', 'title', 'amount', 'kind', 'category', 'date', 'updatedAt', 'deleted'
+        ])
+      && request.resource.data.keys().hasAll([
+        'id', 'title', 'amount', 'kind', 'category', 'date', 'updatedAt', 'deleted'
+      ])
+      && request.resource.data.id == resourceId
+      && request.resource.data.title is string
+      && request.resource.data.title.size() > 0
+      && request.resource.data.title.size() <= 100
+      && request.resource.data.amount is int
+      && request.resource.data.amount > 0
+      && request.resource.data.kind in ['income', 'expense']
+      && request.resource.data.category is string
+      && request.resource.data.category.size() <= 40
+      && request.resource.data.date.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
+      && request.resource.data.updatedAt is number
+      && request.resource.data.deleted == false
+      && request.resource.data.deleted is bool;
+    }
+
+    match /users/{userId}/schedules/{resourceId} {
+      allow read: if ownsUserData(userId);
+      allow create, update: if ownsUserData(userId) && validSchedule(resourceId);
+      allow delete: if ownsUserData(userId);
+    }
+
+    match /users/{userId}/transactions/{resourceId} {
+      allow read: if ownsUserData(userId);
+      allow create, update: if ownsUserData(userId) && validTransaction(resourceId);
+      allow delete: if ownsUserData(userId);
+    }
+
+    match /users/{userId}/{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
