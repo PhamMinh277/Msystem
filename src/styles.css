@@ -276,15 +276,15 @@ a {
 }
 
 .ambient-glow-moss {
-  animation: ambient-drift 31s ease-in-out infinite alternate;
+  animation: ambient-drift 8s ease-in-out infinite alternate;
 }
 
 .ambient-glow-coral {
-  animation: ambient-drift 38s ease-in-out -12s infinite alternate-reverse;
+  animation: ambient-drift 10s ease-in-out -2s infinite alternate-reverse;
 }
 
 .ambient-object {
-  animation: ambient-float 14s ease-in-out infinite;
+  animation: ambient-float 5s ease-in-out infinite;
 }
 
 .ambient-object-ring-one {
@@ -312,8 +312,8 @@ a {
 }
 
 @keyframes ambient-drift {
-  from { transform: translate3d(-3%, 2%, 0) scale(0.94); }
-  to { transform: translate3d(4%, -3%, 0) scale(1.06); }
+  from { transform: translate3d(-8%, 5%, 0) scale(0.9); }
+  to { transform: translate3d(8%, -5%, 0) scale(1.1); }
 }
 
 @keyframes ambient-float {
@@ -4540,7 +4540,7 @@ a {
 @keyframes shimmer { 0%{background-position:-200% 0} 100%{background-position:200% 0} }
 @keyframes vfxSpark { 0%{opacity:0;transform:translate3d(0,0,0) scale(.4)} 30%{opacity:1} 100%{opacity:0;transform:translate3d(var(--dx,20px),var(--dy,-40px),0) scale(1.2)} }
 .ambient-object-stage { perspective: 900px; }
-.ambient-object { transform-style: preserve-3d; animation: ambient-float 14s ease-in-out infinite; }
+.ambient-object { transform-style: preserve-3d; animation: ambient-float 5s ease-in-out infinite; }
 .ambient-object-sphere { box-shadow: inset -12px -12px 24px rgba(0,0,0,.25), 0 0 40px rgba(35,107,194,.35); }
 .ambient-object-ring { transform-style: preserve-3d; }
 .card, .panel, .section-card { transform-style: preserve-3d; transition: transform .4s cubic-bezier(.2,.8,.2,1), box-shadow .4s; }
@@ -4549,6 +4549,7 @@ button.primary { position:relative; overflow:hidden; }
 button.primary::after { content:""; position:absolute; inset:0; background:linear-gradient(120deg,transparent 30%,rgba(255,255,255,.45) 50%,transparent 70%); background-size:200% 100%; animation: shimmer 3s linear infinite; pointer-events:none; }
 .vfx-spark { position:absolute; width:6px; height:6px; border-radius:50%; background:radial-gradient(circle,#fff,#236bc2); animation: vfxSpark 1.6s ease-out infinite; }
 @media (prefers-reduced-motion: reduce){ * { animation-duration:.001ms !important; animation-iteration-count:1 !important; transition-duration:.001ms !important; } }
+
 
 
 
