@@ -1,8 +1,11 @@
 import mammoth from "mammoth";
 import * as XLSX from "xlsx";
+import * as pdfjsLib from "pdfjs-dist";
 import { Document, Packer, Paragraph, TextRun } from "docx";
 import { FFmpeg } from "@ffmpeg/ffmpeg";
 import html2canvas from "html2canvas";
+
+pdfjsLib.GlobalWorkerOptions.workerSrc = "https://unpkg.com/pdfjs-dist@6.5.438/build/pdf.worker.min.js";
 
 export type ConvertFormat = "docx" | "pdf" | "xlsx" | "mp3" | "mp4";
 
@@ -117,8 +120,17 @@ async function docxToPdf(file: File): Promise<Blob> {
 /* ---------- PDF -> DOCX ---------- */
 async function pdfToDocx(file: File): Promise<Blob> {
   const ab = await readArrayBuffer(file);
-  const { value: text } = await mammoth.extractRawText({ arrayBuffer: ab });
-  const paragraphs = text.split("\n").filter((line) => line.length > 0).map((line) => new Paragraph([new TextRun(line)]));
+  const pdf = await pdfjsLib.getDocument({ data: new Uint8Array(ab) }).promise;
+  const texts: string[] = [];
+  for (let i = 1; i <= pdf.numPages; i++) {
+    const page = await pdf.getPage(i);
+    const content = await page.getTextContent();
+    const pageText = content.items.map((item: any) => (item as any).str ?? "").join(" ");
+    texts.push(pageText);
+  }
+  const paragraphs = texts
+    .flatMap((pageText) => pageText.split("\n").filter((line) => line.trim().length > 0))
+    .map((line) => new Paragraph([new TextRun(line)]));
   const doc = new Document({ sections: [{ children: paragraphs }] });
   return Packer.toBlob(doc);
 }
@@ -225,8 +237,14 @@ async function docxToXlsx(file: File): Promise<Blob> {
 /* ---------- PDF -> XLSX ---------- */
 async function pdfToXlsx(file: File): Promise<Blob> {
   const ab = await readArrayBuffer(file);
-  const { value: text } = await mammoth.extractRawText({ arrayBuffer: ab });
-  const lines = text.split("\n").filter((l) => l.trim());
+  const pdf = await pdfjsLib.getDocument({ data: new Uint8Array(ab) }).promise;
+  const lines: string[] = [];
+  for (let i = 1; i <= pdf.numPages; i++) {
+    const page = await pdf.getPage(i);
+    const content = await page.getTextContent();
+    const pageText = content.items.map((item: any) => (item as any).str ?? "").join(" ");
+    lines.push(...pageText.split("\n").filter((l) => l.trim()));
+  }
   const ws = XLSX.utils.aoa_to_sheet([["Nội dung"], ...lines.map((l) => [l])]);
   const workbook = XLSX.utils.book_new();
   XLSX.utils.book_append_sheet(workbook, ws, "Sheet1");
