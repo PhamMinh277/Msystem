@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { fetchNews, type NewsItem, type NewsResponse } from "../services/news";
 
 const emptyResponse: NewsResponse = {
@@ -15,11 +15,13 @@ export default function NewsPage({ t }: { t: (section: string, key: string, vars
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(true);
   const [reloadKey, setReloadKey] = useState(0);
-  const DAILY_REFRESH_MS = 24 * 60 * 60 * 1000;
-
-  useEffect(() => {
-    const timer = window.setInterval(() => setReloadKey((key) => key + 1), DAILY_REFRESH_MS);
-    return () => window.clearInterval(timer);
+  const doReload = useCallback(() => {
+    try {
+      sessionStorage.removeItem("msystem_news_cache");
+    } catch {
+      // ignore
+    }
+    setReloadKey((key) => key + 1);
   }, []);
 
   useEffect(() => {
@@ -54,7 +56,7 @@ export default function NewsPage({ t }: { t: (section: string, key: string, vars
       <section className="news-panel" aria-labelledby="news-heading">
         <div className="module-panel-heading news-heading">
           <div><p className="eyebrow">{t("news", "latestNews")}</p><h2 id="news-heading">{t("news", "yourNews")}</h2></div>
-          <button className="button button-secondary" type="button" onClick={() => setReloadKey((key) => key + 1)} disabled={loading}>
+          <button className="button button-secondary" type="button" onClick={doReload} disabled={loading}>
             {loading ? t("news", "loading") : "↻ " + t("news", "reload")}
           </button>
         </div>
