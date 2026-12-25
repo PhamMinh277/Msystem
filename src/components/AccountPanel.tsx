@@ -20,7 +20,7 @@ const providers: Array<{ id: "google"; labelKey: string; glyph: string }> = [
 export default function AccountPanel({ open, onClose, t }: AccountPanelProps) {
   const [user, setUser] = useState<User | null>(null);
   const [authError, setAuthError] = useState("");
-  const [signingIn, setSigningIn] = useState<"google" | "apple" | "microsoft" | null>(null);
+  const [signingIn, setSigningIn] = useState<"google" | null>(null);
 
   useEffect(() => {
     if (!open) {
@@ -38,11 +38,11 @@ export default function AccountPanel({ open, onClose, t }: AccountPanelProps) {
     return () => unsubscribe();
   }, [open]);
 
-  const handleSignIn = useCallback(async (id: "google" | "apple" | "microsoft") => {
+  const handleSignIn = useCallback(async (id: "google") => {
     setAuthError("");
     setSigningIn(id);
     try {
-      await signIn(id);
+      await signIn();
     } catch (error) {
       setAuthError(error instanceof Error ? error.message : t("account", "signInFailed"));
     } finally {

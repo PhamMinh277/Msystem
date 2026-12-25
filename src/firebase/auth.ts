@@ -1,7 +1,6 @@
 import { FirebaseError } from "firebase/app";
 import {
   GoogleAuthProvider,
-  OAuthProvider,
   getAuth,
   getRedirectResult,
   onAuthStateChanged,
@@ -16,7 +15,7 @@ export type { User };
 
 const firebaseAuth = firebaseApp ? getAuth(firebaseApp) : null;
 
-export type AuthProviderName = "google" | "apple" | "microsoft";
+export type AuthProviderName = "google";
 
 export function subscribeToAuth(onChange: (user: User | null) => void, onError: (message: string) => void): () => void {
   if (!firebaseAuth) {
@@ -27,12 +26,10 @@ export function subscribeToAuth(onChange: (user: User | null) => void, onError: 
   return onAuthStateChanged(firebaseAuth, onChange, (error) => onError(describeAuthError(error)));
 }
 
-export async function signIn(providerName: AuthProviderName): Promise<void> {
+export async function signIn(): Promise<void> {
   if (!firebaseAuth) throw new Error("Hãy cấu hình Firebase trong tệp .env.local trước khi đăng nhập.");
   firebaseAuth.languageCode = "vi";
-  const provider = providerName === "google"
-    ? new GoogleAuthProvider()
-    : new OAuthProvider(providerName === "apple" ? "apple.com" : "microsoft.com");
+  const provider = new GoogleAuthProvider();
 
   if (window.matchMedia("(pointer: coarse)").matches) {
     await signInWithRedirect(firebaseAuth, provider);
