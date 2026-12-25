@@ -1,4 +1,4 @@
-type AmbientSection = "overview" | "news" | "schedule" | "finance";
+type AmbientSection = "overview" | "news" | "schedule" | "finance" | "converter";
 
 export default function AmbientBackground({ section }: { section: AmbientSection }) {
   return (

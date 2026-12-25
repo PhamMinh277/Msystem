@@ -3,6 +3,7 @@ import AmbientBackground from "./components/AmbientBackground";
 import FinancePage from "./components/FinancePage";
 import NewsPage from "./components/NewsPage";
 import OverviewPage from "./components/OverviewPage";
+import FileConverterPage from "./components/FileConverterPage";
 import ScheduleDialog from "./components/ScheduleDialog";
 import {
   addDays,
@@ -23,7 +24,7 @@ import type { CalendarView, Schedule, ScheduleDraft } from "./domain/types";
 import { useLanguage, type Language } from "./i18n";
 
 type Toast = { id: string; title: string; date: string; message?: string };
-type AppSection = "overview" | "news" | "schedule" | "finance";
+type AppSection = "overview" | "news" | "schedule" | "finance" | "converter";
 
 function createId(): string {
   return globalThis.crypto?.randomUUID?.() ?? `msystem-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
@@ -41,7 +42,7 @@ function readStorage(): LoadResult {
   }
 }
 
-const sectionIds: AppSection[] = ["overview", "news", "schedule", "finance"];
+const sectionIds: AppSection[] = ["overview", "news", "schedule", "finance", "converter"];
 
 export default function App() {
   const { language, setLanguage, t } = useLanguage();
@@ -266,21 +267,24 @@ export default function App() {
     if (id === "overview") return t("common", "overview");
     if (id === "news") return t("common", "news");
     if (id === "schedule") return t("common", "schedule");
-    return t("common", "finance");
+    if (id === "finance") return t("common", "finance");
+    return t("converter", "record");
   };
 
   const navLabel = (id: AppSection) => {
     if (id === "overview") return t("common", "navOverview");
     if (id === "news") return t("common", "navNews");
     if (id === "schedule") return t("common", "navSchedule");
-    return t("common", "navFinance");
+    if (id === "finance") return t("common", "navFinance");
+    return t("converter", "record");
   };
 
   const navIcon = (id: AppSection) => {
     if (id === "overview") return "⌂";
     if (id === "news") return "✦";
     if (id === "schedule") return "◷";
-    return "₫";
+    if (id === "finance") return "₫";
+    return "↻";
   };
 
   const repeatLabel = (rule: string) => {
@@ -386,6 +390,7 @@ export default function App() {
           {activeSection === "finance" && (
             <FinancePage entries={financeEntries} storageError={financeStorageError} disabled={false} onCreate={createFinanceEntry} onDelete={deleteFinanceEntry} t={t} />
           )}
+          {activeSection === "converter" && <FileConverterPage t={t} />}
 
           {activeSection === "schedule" && (
             <>
