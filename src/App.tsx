@@ -607,6 +607,18 @@ export default function App() {
         </div>
       </main>
 
+      <footer className="app-footer" aria-label="Thông tin tác giả">
+        <div className="app-footer-content">
+          <span className="app-footer-producer">{t("common", "producedBy")} <strong>{t("common", "author")}</strong></span>
+          <div className="app-footer-contacts">
+            <span className="app-footer-label">{t("common", "contact")}</span>
+            <a className="app-footer-link" href="https://www.facebook.com/share/1LZMrtTTdY/?mibextid=wwXIfr" target="_blank" rel="noopener noreferrer">{t("common", "facebook")}</a>
+            <a className="app-footer-link" href="mailto:phamminhpnhm270709@gmail.com">{t("common", "gmail")}</a>
+            <a className="app-footer-link" href="https://github.com/PhamMinh277" target="_blank" rel="noopener noreferrer">{t("common", "github")}</a>
+          </div>
+        </div>
+      </footer>
+
       <div className="status-toast" role="status" aria-live="polite" aria-atomic="true">
         {toast && <><span>{toast}</span><button type="button" aria-label={t("common", "close")} onClick={() => setToast("")}>×</button></>}
       </div>
