@@ -88,7 +88,7 @@ function parseHtmlTables(html: string): Array<Array<string[]>> {
 /* ---------- DOCX -> PDF ---------- */
 async function docxToPdf(file: File): Promise<Blob> {
   const ab = await readArrayBuffer(file);
-  const { value: html } = await mammoth.extractToHtml({ arrayBuffer: ab });
+  const { value: html } = await mammoth.convertToHtml({ arrayBuffer: ab });
 
   const wrapper = document.createElement("div");
   wrapper.style.position = "absolute";
@@ -220,7 +220,7 @@ async function xlsxToDocx(file: File): Promise<Blob> {
 /* ---------- DOCX -> XLSX ---------- */
 async function docxToXlsx(file: File): Promise<Blob> {
   const ab = await readArrayBuffer(file);
-  const { value: html } = await mammoth.extractToHtml({ arrayBuffer: ab });
+  const { value: html } = await mammoth.convertToHtml({ arrayBuffer: ab });
   const tables = parseHtmlTables(html);
   const workbook = XLSX.utils.book_new();
   let sheetIndex = 0;
