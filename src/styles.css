@@ -85,7 +85,7 @@ a {
   aspect-ratio: 1;
   border-radius: 50%;
   filter: blur(58px);
-  opacity: 0.32;
+  opacity: 0.5;
 }
 
 .ambient-glow-moss {
@@ -135,7 +135,7 @@ a {
   border-radius: 50%;
   background: #d58d67;
   box-shadow: 0 0 14px 3px rgb(213 141 103 / 32%);
-  opacity: 0.16;
+  opacity: 0.45;
 }
 
 .ambient-dust i:nth-child(1) { top: 19%; left: 35%; }
@@ -156,7 +156,7 @@ a {
   width: clamp(250px, 29vw, 410px);
   aspect-ratio: 1;
   place-items: center;
-  opacity: 0.68;
+  opacity: 0.9;
   perspective: 900px;
 }
 
@@ -327,7 +327,7 @@ a {
 }
 
 @keyframes ambient-rise {
-  0%, 100% { opacity: 0.16; translate: 0 18px; }
+  0%, 100% { opacity: 0.45; translate: 0 18px; }
   28%, 72% { opacity: 0.55; }
   50% { opacity: 0.28; translate: 10px -24px; }
 }
@@ -4549,5 +4549,6 @@ button.primary { position:relative; overflow:hidden; }
 button.primary::after { content:""; position:absolute; inset:0; background:linear-gradient(120deg,transparent 30%,rgba(255,255,255,.45) 50%,transparent 70%); background-size:200% 100%; animation: shimmer 3s linear infinite; pointer-events:none; }
 .vfx-spark { position:absolute; width:6px; height:6px; border-radius:50%; background:radial-gradient(circle,#fff,#236bc2); animation: vfxSpark 1.6s ease-out infinite; }
 @media (prefers-reduced-motion: reduce){ * { animation-duration:.001ms !important; animation-iteration-count:1 !important; transition-duration:.001ms !important; } }
+
 
 
