@@ -3653,3 +3653,188 @@ a {
     transform: none;
   }
 }
+
+.page-section {
+  animation: sectionFadeIn 0.45s ease-out both;
+}
+
+@keyframes sectionFadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes sectionSlideIn {
+  from {
+    opacity: 0;
+    transform: translateX(18px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes slideUp {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes float {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-6px); }
+}
+
+@keyframes pulseGlow {
+  0%, 100% { box-shadow: 0 0 0 0 rgb(23 78 58 / 25%); }
+  50% { box-shadow: 0 0 0 8px rgb(23 78 58 / 0%); }
+}
+
+@keyframes shimmer {
+  0% { background-position: -200% 0; }
+  100% { background-position: 200% 0; }
+}
+
+.news-card,
+.transaction-item,
+.agenda-card,
+.ecosystem-card,
+.summary-card,
+.focus-card,
+.local-info-card {
+  animation: slideUp 0.5s ease-out both;
+}
+
+.news-card:nth-child(2),
+.transaction-item:nth-child(2),
+.agenda-item:nth-child(2) { animation-delay: 0.08s; }
+.news-card:nth-child(3),
+.transaction-item:nth-child(3),
+.agenda-item:nth-child(3) { animation-delay: 0.16s; }
+.news-card:nth-child(4),
+.transaction-item:nth-child(4),
+.agenda-item:nth-child(4) { animation-delay: 0.24s; }
+.news-card:nth-child(5),
+.transaction-item:nth-child(5),
+.agenda-item:nth-child(5) { animation-delay: 0.32s; }
+
+.source-pill {
+  transition: transform 0.2s ease, background-color 0.2s ease;
+}
+
+.source-pill:hover {
+  transform: scale(1.08);
+  background: #f0f4ee;
+}
+
+.button {
+  position: relative;
+  overflow: hidden;
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+
+.button:active {
+  transform: scale(0.96);
+}
+
+.nav-item {
+  transition: transform 0.2s ease, background-color 0.2s ease;
+}
+
+.nav-item:hover {
+  transform: translateX(4px);
+}
+
+.card-action {
+  transition: transform 0.15s ease, background-color 0.15s ease;
+}
+
+.card-action:hover {
+  transform: scale(1.1);
+}
+
+.completion-button {
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+
+.completion-button:active {
+  transform: scale(0.9);
+}
+
+.agenda-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 8px 20px rgb(29 52 37 / 8%);
+}
+
+.ecosystem-card:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 14px 28px rgb(28 69 44 / 10%);
+}
+
+.orbit-card {
+  animation: float 6s ease-in-out infinite;
+}
+
+.ambient-object {
+  animation: ambient-float 14s ease-in-out infinite, pulseGlow 5s ease-in-out infinite;
+}
+
+.account-toggle:hover {
+  transform: scale(1.05);
+}
+
+.account-toggle:active {
+  transform: scale(0.95);
+}
+
+.status-toast {
+  animation: slideUp 0.35s ease-out both;
+}
+
+.reminder-toast {
+  animation: slideUp 0.3s ease-out both;
+}
+
+.language-picker select {
+  transition: transform 0.2s ease, border-color 0.2s ease;
+}
+
+.language-picker select:hover {
+  transform: scale(1.05);
+}
+
+.schedule-dialog {
+  animation: sectionFadeIn 0.35s ease-out both;
+}
+
+.schedule-dialog::backdrop {
+  animation: fadeIn 0.25s ease-out both;
+}
+
+.section-reveal {
+  opacity: 0;
+  transform: translateY(10px);
+  animation: slideUp 0.5s ease-out forwards;
+}
+
+.section-reveal:nth-child(2) { animation-delay: 0.1s; }
+.section-reveal:nth-child(3) { animation-delay: 0.2s; }
+.section-reveal:nth-child(4) { animation-delay: 0.3s; }
+.section-reveal:nth-child(5) { animation-delay: 0.4s; }
+

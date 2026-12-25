@@ -62,6 +62,7 @@ export default function App() {
   const [selectedDate, setSelectedDate] = useState(todayDate);
   const [view, setView] = useState<CalendarView>("month");
   const [activeSection, setActiveSection] = useState<AppSection>("overview");
+  const [sectionKey, setSectionKey] = useState(0);
   const [dialogSchedule, setDialogSchedule] = useState<Schedule | null | undefined>(undefined);
   const [toast, setToast] = useState("");
   const [reminders, setReminders] = useState<Toast[]>([]);
@@ -294,7 +295,7 @@ export default function App() {
       <AmbientBackground section={activeSection} />
       <a className="skip-link" href="#main-content">{t("common", "skipLink")}</a>
       <aside className="sidebar" aria-label={t("common", "appName")}>
-        <a className="brand" href="#main-content" aria-label={`${t("common", "appName")}, về ${t("common", "overview").toLowerCase()}`} onClick={() => setActiveSection("overview")}>
+        <a className="brand" href="#main-content" aria-label={`${t("common", "appName")}, về ${t("common", "overview").toLowerCase()}`} onClick={() => { setActiveSection("overview"); setSectionKey((k) => k + 1); }}>
           <span className="brand-mark" aria-hidden="true"><span className="brand-mark-glyph">M</span></span>
           <span className="brand-word">{t("common", "brandWord")}</span>
         </a>
@@ -306,7 +307,7 @@ export default function App() {
               type="button"
               key={item}
               aria-current={activeSection === item ? "page" : undefined}
-              onClick={() => setActiveSection(item)}
+              onClick={() => { setActiveSection(item); setSectionKey((k) => k + 1); }}
             >
               <span className="nav-icon" aria-hidden="true">{navIcon(item)}</span>
               <span className="nav-label">{navLabel(item)}</span>
@@ -363,9 +364,9 @@ export default function App() {
           </div>
         </header>
 
-        <div className="page-content">
+        <div className="page-content page-section" key={sectionKey}>
           {activeSection === "overview" && (
-            <OverviewPage schedules={schedules} financeSummary={financeSummary} onNavigate={setActiveSection} t={t} />
+            <OverviewPage schedules={schedules} financeSummary={financeSummary} onNavigate={(section) => { setActiveSection(section); setSectionKey((k) => k + 1); }} t={t} />
           )}
           {activeSection === "news" && <NewsPage t={t} />}
           {activeSection === "finance" && (
