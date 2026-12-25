@@ -8,6 +8,7 @@ interface FinancePageProps {
   disabled?: boolean;
   onCreate: (entry: Omit<FinanceEntry, "id" | "updatedAt">) => void;
   onDelete: (entry: FinanceEntry) => void;
+  t: (section: string, key: string, vars?: Record<string, string | number>) => string;
 }
 
 const categories: Record<FinanceKind, string[]> = {
@@ -17,7 +18,7 @@ const categories: Record<FinanceKind, string[]> = {
 
 const currency = new Intl.NumberFormat("vi-VN", { style: "currency", currency: "VND", maximumFractionDigits: 0 });
 
-export default function FinancePage({ entries, storageError, disabled = false, onCreate, onDelete }: FinancePageProps) {
+export default function FinancePage({ entries, storageError, disabled = false, onCreate, onDelete, t }: FinancePageProps) {
   const [kind, setKind] = useState<FinanceKind>("expense");
   const [month, setMonth] = useState(() => localDateKey().slice(0, 7));
   const [formError, setFormError] = useState("");
@@ -37,7 +38,7 @@ export default function FinancePage({ entries, storageError, disabled = false, o
     const category = String(data.get("category") ?? "");
     const date = String(data.get("date") ?? "");
     if (!Number.isSafeInteger(amount) || amount <= 0 || !title || !category || !date) {
-      setFormError("Hãy kiểm tra số tiền, tên giao dịch, danh mục và ngày.");
+      setFormError(t("finance", "errorValidate"));
       return;
     }
     onCreate({ title, amount, kind, category, date });
@@ -49,71 +50,71 @@ export default function FinancePage({ entries, storageError, disabled = false, o
     <div className="module-page finance-page">
       <section className="module-hero">
         <div>
-          <p className="eyebrow">M SYSTEM · TÀI CHÍNH</p>
-          <h1>Tiền bạc, rõ ràng hơn.</h1>
-          <p className="module-subtitle">Ghi thu chi thủ công, theo dõi dòng tiền của riêng bạn.</p>
+          <p className="eyebrow">{t("finance", "eyebrow")}</p>
+          <h1>{t("finance", "heroTitle")}</h1>
+          <p className="module-subtitle">{t("finance", "heroSubtitle")}</p>
         </div>
         <div className="module-hero-art finance-art" aria-hidden="true"><span>₫</span></div>
       </section>
 
-      {storageError && <p className="module-warning" role="alert">{storageError} Dữ liệu cũ chưa bị ghi đè.</p>}
+      {storageError && <p className="module-warning" role="alert">{storageError} {t("finance", "warningBody")}</p>}
 
-      <section className="finance-summary" aria-label={`Tổng kết tài chính tháng ${month}`}>
+      <section className="finance-summary" aria-label={t("finance", "summaryTitle", { month })}>
         <article className="summary-card balance-card">
-          <span>SỐ DƯ RÒNG</span>
+          <span>{t("finance", "balance")}</span>
           <strong>{currency.format(summary.balance)}</strong>
-          <small>Thu nhập trừ chi tiêu trong tháng</small>
+          <small>{t("finance", "balanceSub")}</small>
         </article>
         <article className="summary-card">
-          <span>THU NHẬP</span>
+          <span>{t("finance", "income")}</span>
           <strong>{currency.format(summary.income)}</strong>
-          <small>Tổng khoản tiền vào</small>
+          <small>{t("finance", "incomeSub")}</small>
         </article>
         <article className="summary-card">
-          <span>CHI TIÊU</span>
+          <span>{t("finance", "expense")}</span>
           <strong>{currency.format(summary.expense)}</strong>
-          <small>Tổng khoản tiền ra</small>
+          <small>{t("finance", "expenseSub")}</small>
         </article>
       </section>
 
       <div className="finance-layout">
         <section className="finance-panel" aria-labelledby="finance-form-heading">
           <div className="module-panel-heading">
-            <div><p className="eyebrow">GHI NHẬN</p><h2 id="finance-form-heading">Thêm giao dịch</h2></div>
+            <div><p className="eyebrow">{t("finance", "record")}</p><h2 id="finance-form-heading">{t("finance", "addTransaction")}</h2></div>
           </div>
-          <div className="finance-kind-switch" role="group" aria-label="Loại giao dịch">
-            <button type="button" disabled={disabled} className={kind === "expense" ? "is-selected" : ""} aria-pressed={kind === "expense"} onClick={() => setKind("expense")}>Chi tiêu</button>
-            <button type="button" disabled={disabled} className={kind === "income" ? "is-selected" : ""} aria-pressed={kind === "income"} onClick={() => setKind("income")}>Thu nhập</button>
+          <div className="finance-kind-switch" role="group" aria-label={t("finance", "transactionType")}>
+            <button type="button" disabled={disabled} className={kind === "expense" ? "is-selected" : ""} aria-pressed={kind === "expense"} onClick={() => setKind("expense")}>{t("finance", "expenseKind")}</button>
+            <button type="button" disabled={disabled} className={kind === "income" ? "is-selected" : ""} aria-pressed={kind === "income"} onClick={() => setKind("income")}>{t("finance", "incomeKind")}</button>
           </div>
           <form className="finance-form" onSubmit={submitEntry}>
             <label>
-              Tên giao dịch
-              <input name="title" type="text" required maxLength={100} disabled={disabled} placeholder="Ví dụ: Tiền điện tháng này" />
+              {t("finance", "transactionName")}
+              <input name="title" type="text" required maxLength={100} disabled={disabled} placeholder={t("finance", "transactionNamePlaceholder")} />
             </label>
             <label>
-              Số tiền (VND)
-              <input name="amount" type="number" required min="1" step="1" inputMode="numeric" disabled={disabled} placeholder="0" />
+              {t("finance", "amount")}
+              <input name="amount" type="number" required min="1" step="1" inputMode="numeric" disabled={disabled} placeholder={t("finance", "amountPlaceholder")} />
             </label>
             <label>
-              Danh mục
+              {t("finance", "category")}
               <select name="category" required defaultValue={categories[kind][0]} key={kind} disabled={disabled}>
                 {categories[kind].map((category) => <option key={category} value={category}>{category}</option>)}
               </select>
             </label>
             <label>
-              Ngày giao dịch
+              {t("finance", "transactionDate")}
               <input name="date" type="date" required defaultValue={localDateKey()} disabled={disabled} />
             </label>
             {formError && <p className="form-error" role="alert">{formError}</p>}
-            <button className="button button-primary" type="submit" disabled={disabled}>Lưu giao dịch</button>
+            <button className="button button-primary" type="submit" disabled={disabled}>{t("finance", "saveTransaction")}</button>
           </form>
-          <p className="finance-privacy-note"><span aria-hidden="true">⌂</span> Không kết nối ngân hàng. Bạn tự nhập và kiểm soát dữ liệu.</p>
+          <p className="finance-privacy-note"><span aria-hidden="true">⌂</span> {t("finance", "privacyNote")}</p>
         </section>
 
         <section className="finance-panel transaction-panel" aria-labelledby="transactions-heading">
           <div className="module-panel-heading">
-            <div><p className="eyebrow">SỔ GIAO DỊCH</p><h2 id="transactions-heading">Thu chi gần đây</h2></div>
-            <label className="month-filter">Tháng
+            <div><p className="eyebrow">{t("finance", "historyTitle")}</p><h2 id="transactions-heading">{t("finance", "historySubtitle")}</h2></div>
+            <label className="month-filter">{t("finance", "month")}
               <input aria-label="Lọc giao dịch theo tháng" type="month" value={month} onChange={(event) => {
                 if (/^\d{4}-\d{2}$/.test(event.target.value)) setMonth(event.target.value);
               }} />
@@ -122,8 +123,8 @@ export default function FinancePage({ entries, storageError, disabled = false, o
           {monthEntries.length === 0 ? (
             <div className="finance-empty">
               <span aria-hidden="true">◌</span>
-              <strong>Chưa có giao dịch trong tháng này.</strong>
-              <p>Thêm khoản thu hoặc chi để bắt đầu theo dõi.</p>
+              <strong>{t("finance", "noTransaction")}</strong>
+              <p>{t("finance", "noTransactionBody")}</p>
             </div>
           ) : (
             <ul className="transaction-list">
