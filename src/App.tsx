@@ -4,26 +4,25 @@ import FinancePage from "./components/FinancePage";
 import NewsPage from "./components/NewsPage";
 import OverviewPage from "./components/OverviewPage";
 import ScheduleDialog from "./components/ScheduleDialog";
-import { addDays, addMonths, addYears, dateKey, formatDate, formatTime, localDateKey, monthGrid, parseDateKey } from "./domain/dates";
+import {
+  addDays,
+  addMonths,
+  addYears,
+  dateKey,
+  formatDate,
+  formatTime,
+  localDateKey,
+  monthGrid,
+  parseDateKey,
+} from "./domain/dates";
 import { loadFinance, saveFinance, summarizeFinance, type FinanceEntry } from "./domain/finance";
 import { occursOnDate, recurrenceLabel } from "./domain/recurrence";
 import { clearSchedules, loadSchedules, saveSchedules, type LoadResult } from "./domain/storage";
 import { findDueReminders } from "./domain/reminders";
 import type { CalendarView, Schedule, ScheduleDraft } from "./domain/types";
-import {
-  enableCloudSync,
-  loadTombstones,
-  readCloudSyncEnabled,
-  saveTombstones,
-} from "./firebase/syncState";
-import { firebaseConfigured } from "./firebase/client";
-import type { User } from "firebase/auth";
-import type { AuthProviderName } from "./firebase/auth";
 
 type Toast = { id: string; title: string; date: string; message?: string };
 type AppSection = "overview" | "news" | "schedule" | "finance";
-const SCHEDULE_TOMBSTONES_KEY = "msystem:schedules:deleted:v1";
-const FINANCE_TOMBSTONES_KEY = "msystem:finance:deleted:v1";
 
 function createId(): string {
   return globalThis.crypto?.randomUUID?.() ?? `msystem-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
@@ -41,48 +40,6 @@ function readStorage(): LoadResult {
   }
 }
 
-function readLocalTombstones(key: string) {
-  try {
-    return loadTombstones(window.localStorage, key);
-  } catch {
-    return { ok: false as const, message: "Bộ nhớ trình duyệt hiện không khả dụng." };
-  }
-}
-
-function writeLocalTombstones(key: string, value: Record<string, number>): string | null {
-  try {
-    return saveTombstones(window.localStorage, key, value);
-  } catch {
-    return "Bộ nhớ trình duyệt hiện không khả dụng; không thể lưu trạng thái xóa.";
-  }
-}
-
-function readLocalSyncChoice(uid: string) {
-  try {
-    return readCloudSyncEnabled(window.localStorage, uid);
-  } catch {
-    return { ok: false as const, message: "Bộ nhớ trình duyệt hiện không khả dụng." };
-  }
-}
-
-function enableLocalSync(uid: string): string | null {
-  try {
-    return enableCloudSync(window.localStorage, uid);
-  } catch {
-    return "Bộ nhớ trình duyệt hiện không khả dụng; không thể lưu lựa chọn đồng bộ.";
-  }
-}
-
-async function getAuthErrorMessage(error: unknown): Promise<string> {
-  try {
-    const { describeAuthError } = await import("./firebase/auth");
-    return describeAuthError(error);
-  } catch (loadError) {
-    const details = loadError instanceof Error ? ` (${loadError.message})` : "";
-    return `Không thể tải mô-đun Firebase Auth${details}.`;
-  }
-}
-
 export default function App() {
   const [initialLoad] = useState<LoadResult>(() => readStorage());
   const [schedules, setSchedules] = useState<Schedule[]>(initialLoad.ok ? initialLoad.schedules : []);
@@ -97,29 +54,14 @@ export default function App() {
   });
   const [financeEntries, setFinanceEntries] = useState<FinanceEntry[]>(financeInitialLoad.ok ? financeInitialLoad.entries : []);
   const [financeStorageError, setFinanceStorageError] = useState(financeInitialLoad.ok ? "" : financeInitialLoad.message);
-  const [scheduleTombstonesInitial] = useState(() => readLocalTombstones(SCHEDULE_TOMBSTONES_KEY));
-  const [financeTombstonesInitial] = useState(() => readLocalTombstones(FINANCE_TOMBSTONES_KEY));
-  const [scheduleTombstones, setScheduleTombstones] = useState(scheduleTombstonesInitial.ok ? scheduleTombstonesInitial.value : {});
-  const [financeTombstones, setFinanceTombstones] = useState(financeTombstonesInitial.ok ? financeTombstonesInitial.value : {});
-  const [syncStorageError, setSyncStorageError] = useState(
-    scheduleTombstonesInitial.ok ? (financeTombstonesInitial.ok ? "" : financeTombstonesInitial.message) : scheduleTombstonesInitial.message,
-  );
   const [selectedDate, setSelectedDate] = useState(todayDate);
   const [view, setView] = useState<CalendarView>("month");
   const [activeSection, setActiveSection] = useState<AppSection>("overview");
   const [dialogSchedule, setDialogSchedule] = useState<Schedule | null | undefined>(undefined);
   const [toast, setToast] = useState("");
   const [reminders, setReminders] = useState<Toast[]>([]);
-  const [user, setUser] = useState<User | null>(null);
-  const [authReady, setAuthReady] = useState(false);
-  const [authError, setAuthError] = useState("");
-  const [authBusy, setAuthBusy] = useState(false);
-  const [accountPanelOpen, setAccountPanelOpen] = useState(false);
-  const [cloudSyncEnabled, setCloudSyncEnabled] = useState(false);
-  const [syncBusy, setSyncBusy] = useState(false);
   const [notificationPermission, setNotificationPermission] = useState<NotificationPermission | "unsupported">("unsupported");
   const firedReminders = useRef(new Set<string>());
-  const syncQueue = useRef<Promise<void>>(Promise.resolve());
   const [, refreshClock] = useState(0);
   const timezone = useMemo(() => Intl.DateTimeFormat().resolvedOptions().timeZone || "giờ địa phương", []);
 
@@ -127,51 +69,6 @@ export default function App() {
     const timer = window.setInterval(() => refreshClock((value) => value + 1), 60_000);
     return () => window.clearInterval(timer);
   }, []);
-
-  useEffect(() => {
-    if (!firebaseConfigured) {
-      setAuthReady(true);
-      return;
-    }
-    let active = true;
-    let unsubscribe: (() => void) | undefined;
-    void import("./firebase/auth")
-      .then(({ subscribeToAuth }) => {
-        if (!active) return;
-        unsubscribe = subscribeToAuth((nextUser) => {
-          setUser(nextUser);
-          setAuthReady(true);
-          setAuthError("");
-        }, (message) => {
-          setAuthReady(true);
-          setAuthError(message);
-        });
-      })
-      .catch(() => {
-        if (active) {
-          setAuthReady(true);
-          setAuthError("Không thể tải mô-đun Firebase Auth.");
-        }
-      });
-    return () => {
-      active = false;
-      unsubscribe?.();
-    };
-  }, []);
-
-  useEffect(() => {
-    if (!user) {
-      setCloudSyncEnabled(false);
-      return;
-    }
-    const stored = readLocalSyncChoice(user.uid);
-    if (!stored.ok) {
-      setSyncStorageError(stored.message);
-      return;
-    }
-    setCloudSyncEnabled(stored.enabled);
-    if (stored.enabled) void synchronizeWorkspace(user.uid, false);
-  }, [user?.uid]);
 
   useEffect(() => {
     if (typeof Notification !== "undefined") setNotificationPermission(Notification.permission);
@@ -214,89 +111,7 @@ export default function App() {
   const currentMonth = today.slice(0, 7);
   const financeSummary = useMemo(() => summarizeFinance(financeEntries, currentMonth), [financeEntries, currentMonth]);
 
-  async function synchronizeWorkspace(uid: string, activate: boolean) {
-    if (syncBusy) return;
-    if (!initialLoad.ok || !financeInitialLoad.ok || syncStorageError) {
-      setToast("Hãy khôi phục dữ liệu cục bộ trước khi bật đồng bộ.");
-      return;
-    }
-
-    setSyncBusy(true);
-    try {
-      const { syncFinance, syncSchedules } = await import("./firebase/cloudData");
-      const [scheduleResult, financeResult] = await Promise.all([
-        syncSchedules(uid, schedules, scheduleTombstones),
-        syncFinance(uid, financeEntries, financeTombstones),
-      ]);
-      const scheduleError = saveSchedules(window.localStorage, scheduleResult.items);
-      const financeError = saveFinance(window.localStorage, financeResult.items);
-      const scheduleTombstoneError = saveTombstones(window.localStorage, SCHEDULE_TOMBSTONES_KEY, scheduleResult.tombstones);
-      const financeTombstoneError = saveTombstones(window.localStorage, FINANCE_TOMBSTONES_KEY, financeResult.tombstones);
-      const localError = scheduleError || financeError || scheduleTombstoneError || financeTombstoneError;
-      if (localError) {
-        setToast(`Firestore đã nhận dữ liệu nhưng không thể cập nhật bản trên thiết bị: ${localError}`);
-        return;
-      }
-
-      if (activate) {
-        const markerError = enableLocalSync(uid);
-        if (markerError) {
-          setToast(markerError);
-          return;
-        }
-        setCloudSyncEnabled(true);
-      }
-      setSchedules(scheduleResult.items);
-      setFinanceEntries(financeResult.items);
-      setScheduleTombstones(scheduleResult.tombstones);
-      setFinanceTombstones(financeResult.tombstones);
-      setToast("Đã gộp dữ liệu cục bộ và Firestore. Các thay đổi mới sẽ được đồng bộ khi bạn đăng nhập.");
-    } catch (error) {
-      setToast(error instanceof Error ? `Chưa thể đồng bộ: ${error.message}` : "Chưa thể đồng bộ dữ liệu lên Firebase.");
-    } finally {
-      setSyncBusy(false);
-    }
-  }
-
-  function queueScheduleSync(next: Schedule[], tombstones: Record<string, number>) {
-    if (!user || !cloudSyncEnabled) return;
-    syncQueue.current = syncQueue.current
-      .then(async () => {
-        const { syncSchedules } = await import("./firebase/cloudData");
-        const result = await syncSchedules(user.uid, next, tombstones);
-        const scheduleError = saveSchedules(window.localStorage, result.items);
-        const tombstoneError = saveTombstones(window.localStorage, SCHEDULE_TOMBSTONES_KEY, result.tombstones);
-        if (scheduleError || tombstoneError) throw new Error(scheduleError || tombstoneError || "Không lưu được dữ liệu sau đồng bộ.");
-        setSchedules(result.items);
-        setScheduleTombstones(result.tombstones);
-      })
-      .catch((error: unknown) => {
-        setToast(error instanceof Error ? `Đã lưu trên thiết bị; đồng bộ lịch thất bại: ${error.message}` : "Đã lưu trên thiết bị; đồng bộ lịch thất bại.");
-      });
-  }
-
-  function queueFinanceSync(next: FinanceEntry[], tombstones: Record<string, number>) {
-    if (!user || !cloudSyncEnabled) return;
-    syncQueue.current = syncQueue.current
-      .then(async () => {
-        const { syncFinance } = await import("./firebase/cloudData");
-        const result = await syncFinance(user.uid, next, tombstones);
-        const financeError = saveFinance(window.localStorage, result.items);
-        const tombstoneError = saveTombstones(window.localStorage, FINANCE_TOMBSTONES_KEY, result.tombstones);
-        if (financeError || tombstoneError) throw new Error(financeError || tombstoneError || "Không lưu được dữ liệu sau đồng bộ.");
-        setFinanceEntries(result.items);
-        setFinanceTombstones(result.tombstones);
-      })
-      .catch((error: unknown) => {
-        setToast(error instanceof Error ? `Đã lưu trên thiết bị; đồng bộ tài chính thất bại: ${error.message}` : "Đã lưu trên thiết bị; đồng bộ tài chính thất bại.");
-      });
-  }
-
-  function persist(next: Schedule[], successMessage: string, nextTombstones = scheduleTombstones): boolean {
-    if (syncBusy) {
-      setToast("Đợi đồng bộ xong trước khi thay đổi lịch.");
-      return false;
-    }
+  function persist(next: Schedule[], successMessage: string): boolean {
     if (!initialLoad.ok && storageError === initialLoad.message) {
       setToast("Dữ liệu hiện tại chưa được khôi phục. Hãy tải bản sao hoặc xác nhận xóa dữ liệu lỗi trước.");
       return false;
@@ -313,17 +128,11 @@ export default function App() {
       return false;
     }
     setSchedules(next);
-    setScheduleTombstones(nextTombstones);
     setToast(successMessage);
-    queueScheduleSync(next, nextTombstones);
     return true;
   }
 
-  function persistFinance(next: FinanceEntry[], successMessage: string, nextTombstones = financeTombstones): boolean {
-    if (syncBusy) {
-      setToast("Đợi đồng bộ xong trước khi thay đổi giao dịch.");
-      return false;
-    }
+  function persistFinance(next: FinanceEntry[], successMessage: string): boolean {
     if (!financeInitialLoad.ok && financeStorageError === financeInitialLoad.message) {
       setToast("Dữ liệu tài chính chưa được khôi phục. Bản gốc vẫn được giữ nguyên.");
       return false;
@@ -334,15 +143,13 @@ export default function App() {
     } catch {
       error = "Không thể truy cập bộ nhớ trình duyệt để lưu giao dịch.";
     }
+    setFinanceStorageError(error);
     if (error) {
-      setFinanceStorageError(error);
       setToast(error);
       return false;
     }
     setFinanceEntries(next);
-    setFinanceTombstones(nextTombstones);
     setToast(successMessage);
-    queueFinanceSync(next, nextTombstones);
     return true;
   }
 
@@ -369,21 +176,8 @@ export default function App() {
   }
 
   function deleteSchedule(schedule: Schedule) {
-    if (syncBusy) {
-      setToast("Đợi đồng bộ xong trước khi xóa lịch.");
-      return;
-    }
     if (!window.confirm(`Xóa “${schedule.title}” và các lần lặp của lịch này?`)) return;
-    const nextTombstones = { ...scheduleTombstones, [schedule.id]: Date.now() };
-    const tombstoneError = writeLocalTombstones(SCHEDULE_TOMBSTONES_KEY, nextTombstones);
-    if (tombstoneError) {
-      setToast(tombstoneError);
-      return;
-    }
-    if (!persist(schedules.filter((item) => item.id !== schedule.id), "Đã xóa lịch.", nextTombstones)) {
-      const rollbackError = writeLocalTombstones(SCHEDULE_TOMBSTONES_KEY, scheduleTombstones);
-      if (rollbackError) setToast(`${storageError} ${rollbackError}`);
-    }
+    persist(schedules.filter((item) => item.id !== schedule.id), "Đã xóa lịch.");
   }
 
   function createFinanceEntry(entry: Omit<FinanceEntry, "id" | "updatedAt">) {
@@ -392,55 +186,8 @@ export default function App() {
   }
 
   function deleteFinanceEntry(entry: FinanceEntry) {
-    if (syncBusy) {
-      setToast("Đợi đồng bộ xong trước khi xóa giao dịch.");
-      return;
-    }
     if (!window.confirm(`Xóa giao dịch “${entry.title}”?`)) return;
-    const nextTombstones = { ...financeTombstones, [entry.id]: Date.now() };
-    const tombstoneError = writeLocalTombstones(FINANCE_TOMBSTONES_KEY, nextTombstones);
-    if (tombstoneError) {
-      setToast(tombstoneError);
-      return;
-    }
-    if (!persistFinance(financeEntries.filter((item) => item.id !== entry.id), "Đã xóa giao dịch.", nextTombstones)) {
-      const rollbackError = writeLocalTombstones(FINANCE_TOMBSTONES_KEY, financeTombstones);
-      if (rollbackError) setToast(`${financeStorageError} ${rollbackError}`);
-    }
-  }
-
-  async function handleSignIn(provider: AuthProviderName) {
-    setAuthBusy(true);
-    setAuthError("");
-    try {
-      const { signIn: signInWithProvider } = await import("./firebase/auth");
-      await signInWithProvider(provider);
-    } catch (error) {
-      setAuthError(await getAuthErrorMessage(error));
-    } finally {
-      setAuthBusy(false);
-    }
-  }
-
-  async function handleSignOut() {
-    setAuthBusy(true);
-    try {
-      const { logOut } = await import("./firebase/auth");
-      await logOut();
-      setToast("Đã đăng xuất. Dữ liệu cục bộ vẫn còn trên thiết bị.");
-    } catch (error) {
-      setAuthError(await getAuthErrorMessage(error));
-    } finally {
-      setAuthBusy(false);
-    }
-  }
-
-  function activateCloudSync() {
-    if (!user) return;
-    const approved = window.confirm(
-      "Gộp lịch và giao dịch đang lưu trên thiết bị với dữ liệu trong Firestore? Mục trùng ID sẽ dùng bản cập nhật mới hơn; không xóa dữ liệu cục bộ.",
-    );
-    if (approved) void synchronizeWorkspace(user.uid, true);
+    persistFinance(financeEntries.filter((item) => item.id !== entry.id), "Đã xóa giao dịch.");
   }
 
   function shiftDate(direction: number) {
@@ -553,8 +300,8 @@ export default function App() {
         </div>
 
         <div className="sidebar-bottom">
-          <span className={`local-dot${cloudSyncEnabled ? " cloud-dot" : ""}`} aria-hidden="true" />
-          <span>{cloudSyncEnabled ? "Đồng bộ Firebase đang bật" : "Dữ liệu đang lưu trên thiết bị"}</span>
+          <span className="local-dot" aria-hidden="true" />
+          <span>Dữ liệu đang lưu trên thiết bị</span>
         </div>
       </aside>
 
@@ -562,19 +309,9 @@ export default function App() {
         <header className="topbar">
           <div className="breadcrumb"><span>MSystem</span><span className="breadcrumb-separator">/</span><strong>{sectionLabel[activeSection]}</strong></div>
           <div className="topbar-actions">
-            <span className="privacy-chip"><span aria-hidden="true">{cloudSyncEnabled ? "↻" : "⌂"}</span> {cloudSyncEnabled ? "Đồng bộ Firebase" : "Lưu trên thiết bị"}</span>
-            <button
-              className="account-toggle"
-              type="button"
-              aria-expanded={accountPanelOpen}
-              aria-controls={accountPanelOpen ? "account-panel" : undefined}
-              onClick={() => setAccountPanelOpen((open) => !open)}
-            >
-              <span aria-hidden="true">{user ? (user.displayName?.slice(0, 1) || "●") : "◎"}</span>
-              <span className="account-toggle-label">{user ? "Tài khoản" : "Đăng nhập"}</span>
-            </button>
+            <span className="privacy-chip"><span aria-hidden="true">⌂</span> Lưu trên thiết bị</span>
             {activeSection === "schedule" && (
-              <button className="button button-primary top-add-button" type="button" disabled={syncBusy} onClick={() => setDialogSchedule(null)}>
+              <button className="button button-primary top-add-button" type="button" onClick={() => setDialogSchedule(null)}>
                 <span aria-hidden="true">＋</span> Thêm lịch
               </button>
             )}
@@ -582,59 +319,12 @@ export default function App() {
         </header>
 
         <div className="page-content">
-          {accountPanelOpen && (
-            <section className="account-panel" id="account-panel" aria-labelledby="account-heading">
-              <div className="account-panel-heading">
-                <div>
-                  <p className="eyebrow">TÀI KHOẢN & ĐỒNG BỘ</p>
-                  <h2 id="account-heading">{user ? (user.displayName?.trim() || user.email || "Tài khoản MSystem") : "Kết nối tài khoản MSystem"}</h2>
-                </div>
-                <button className="text-button" type="button" onClick={() => setAccountPanelOpen(false)} aria-label="Đóng phần tài khoản">Đóng</button>
-              </div>
-              {!firebaseConfigured ? (
-                <div className="account-config-notice">
-                  <strong>Firebase chưa được cấu hình.</strong>
-                  <p>Sao chép <code>.env.example</code> thành <code>.env.local</code>, điền cấu hình Firebase Web App rồi khởi động lại ứng dụng.</p>
-                  <p>Đăng nhập Google, Apple và Microsoft chỉ hoạt động sau khi bật từng nhà cung cấp trong Firebase Console.</p>
-                </div>
-              ) : user ? (
-                <div className="account-panel-body">
-                  <p className="account-email">{user.email || "Tài khoản đã đăng nhập"}</p>
-                  {cloudSyncEnabled ? (
-                    <p className="sync-state"><span className="local-dot cloud-dot" aria-hidden="true" /> Đồng bộ dữ liệu đã được bật cho tài khoản này.</p>
-                  ) : (
-                    <div className="sync-opt-in">
-                      <p>Dữ liệu vẫn chỉ nằm trên thiết bị cho đến khi bạn chủ động gộp lịch và giao dịch với Firestore.</p>
-                      {(syncStorageError || storageError || financeStorageError) && <p className="form-error" role="alert">{syncStorageError || storageError || financeStorageError}</p>}
-                      <button className="button button-primary" type="button" disabled={syncBusy || Boolean(syncStorageError || storageError || financeStorageError)} onClick={activateCloudSync}>
-                        {syncBusy ? "Đang gộp dữ liệu…" : "Xác nhận gộp và bật đồng bộ"}
-                      </button>
-                    </div>
-                  )}
-                  <button className="button button-secondary" type="button" disabled={authBusy || syncBusy} onClick={() => void handleSignOut()}>Đăng xuất</button>
-                </div>
-              ) : (
-                <div className="account-panel-body">
-                  <p>Đăng nhập là tùy chọn. Lịch và sổ thu chi hiện vẫn dùng được trên thiết bị này.</p>
-                  {!authReady && <p role="status">Đang kiểm tra trạng thái tài khoản…</p>}
-                  <div className="provider-buttons">
-                    <button className="provider-button" type="button" disabled={authBusy || !authReady} onClick={() => void handleSignIn("google")}>Google</button>
-                    <button className="provider-button" type="button" disabled={authBusy || !authReady} onClick={() => void handleSignIn("apple")}>Apple</button>
-                    <button className="provider-button" type="button" disabled={authBusy || !authReady} onClick={() => void handleSignIn("microsoft")}>Microsoft</button>
-                  </div>
-                  <p className="account-hint">Sau lần gộp đầu tiên, các mục mới và thao tác xóa sẽ đồng bộ khi bạn đang đăng nhập.</p>
-                </div>
-              )}
-              {authError && <p className="account-error" role="alert">{authError}</p>}
-            </section>
-          )}
-
           {activeSection === "overview" && (
             <OverviewPage schedules={schedules} financeSummary={financeSummary} onNavigate={setActiveSection} />
           )}
           {activeSection === "news" && <NewsPage />}
           {activeSection === "finance" && (
-            <FinancePage entries={financeEntries} storageError={financeStorageError} disabled={syncBusy} onCreate={createFinanceEntry} onDelete={deleteFinanceEntry} />
+            <FinancePage entries={financeEntries} storageError={financeStorageError} disabled={false} onCreate={createFinanceEntry} onDelete={deleteFinanceEntry} />
           )}
 
           {activeSection === "schedule" && (
@@ -787,7 +477,7 @@ export default function App() {
                 <div className="empty-agenda">
                   <span className="empty-icon" aria-hidden="true">✳</span>
                   <div><strong>Khoảng trống cũng có giá trị.</strong><p>Chưa có lịch nào cho ngày này.</p></div>
-                  <button className="button button-secondary" type="button" disabled={syncBusy} onClick={() => setDialogSchedule(null)}>Thêm lịch</button>
+                  <button className="button button-secondary" type="button" onClick={() => setDialogSchedule(null)}>Thêm lịch</button>
                 </div>
               ) : (
                 <ul className="agenda-list">
@@ -798,7 +488,7 @@ export default function App() {
                         <button
                           className={`completion-button${completed ? " is-checked" : ""}`}
                           type="button"
-                          disabled={syncBusy}
+                          disabled={false}
                           aria-label={`${completed ? "Bỏ hoàn thành" : "Đánh dấu hoàn thành"}: ${schedule.title}`}
                           aria-pressed={completed}
                           onClick={() => toggleCompletion(schedule, selectedDate)}
@@ -810,8 +500,8 @@ export default function App() {
                           <div className="agenda-card-top">
                             <span className={`type-label ${schedule.kind}`}>{schedule.kind === "task" ? "VIỆC CẦN LÀM" : "SỰ KIỆN"}</span>
                             <div className="card-actions">
-                              <button type="button" className="card-action" disabled={syncBusy} aria-label={`Sửa ${schedule.title}`} onClick={() => setDialogSchedule(schedule)}>Sửa</button>
-                              <button type="button" className="card-action delete-action" disabled={syncBusy} aria-label={`Xóa ${schedule.title}`} onClick={() => deleteSchedule(schedule)}>Xóa</button>
+                              <button type="button" className="card-action" disabled={false} aria-label={`Sửa ${schedule.title}`} onClick={() => setDialogSchedule(schedule)}>Sửa</button>
+                              <button type="button" className="card-action delete-action" disabled={false} aria-label={`Xóa ${schedule.title}`} onClick={() => deleteSchedule(schedule)}>Xóa</button>
                             </div>
                           </div>
                           <h3>{schedule.title}</h3>
@@ -839,8 +529,8 @@ export default function App() {
               </section>
               <section className="local-info-card">
                 <div className="local-info-icon" aria-hidden="true">⌂</div>
-                <div><strong>Riêng tư theo mặc định</strong><p>{cloudSyncEnabled ? "Lịch được gắn với tài khoản riêng của bạn trong Firestore." : "Lịch luôn được lưu cục bộ cho đến khi bạn chủ động bật đồng bộ."}</p></div>
-                <span className="local-status">{cloudSyncEnabled ? "ĐỒNG BỘ" : "CỤC BỘ"}</span>
+                <div><strong>Riêng tư theo mặc định</strong><p>Lịch luôn được lưu cục bộ trên thiết bị này.</p></div>
+                <span className="local-status">CỤC BỘ</span>
               </section>
               {notificationPermission !== "granted" && (
                 <button className="notification-setup" type="button" onClick={enableNotifications}>

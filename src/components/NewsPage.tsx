@@ -15,6 +15,12 @@ export default function NewsPage() {
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(true);
   const [reloadKey, setReloadKey] = useState(0);
+  const DAILY_REFRESH_MS = 24 * 60 * 60 * 1000;
+
+  useEffect(() => {
+    const timer = window.setInterval(() => setReloadKey((key) => key + 1), DAILY_REFRESH_MS);
+    return () => window.clearInterval(timer);
+  }, []);
 
   useEffect(() => {
     const controller = new AbortController();
