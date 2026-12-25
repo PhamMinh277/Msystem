@@ -12,6 +12,8 @@ import {
 } from "firebase/auth";
 import { firebaseApp } from "./client";
 
+export type { User };
+
 const firebaseAuth = firebaseApp ? getAuth(firebaseApp) : null;
 
 export type AuthProviderName = "google" | "apple" | "microsoft";

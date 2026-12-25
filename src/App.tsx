@@ -4,6 +4,13 @@ import FinancePage from "./components/FinancePage";
 import NewsPage from "./components/NewsPage";
 import OverviewPage from "./components/OverviewPage";
 import FileConverterPage from "./components/FileConverterPage";
+import AccountPanel from "./components/AccountPanel";
+import PolicyDialog from "./components/PolicyDialog";
+import {
+  subscribeToAuth,
+  getUserLabel,
+  type User,
+} from "./firebase/auth";
 import ScheduleDialog from "./components/ScheduleDialog";
 import {
   addDays,
@@ -69,6 +76,8 @@ export default function App() {
   const [reminders, setReminders] = useState<Toast[]>([]);
   const [notificationPermission, setNotificationPermission] = useState<NotificationPermission | "unsupported">("unsupported");
   const [accountPanelOpen, setAccountPanelOpen] = useState(false);
+  const [policyDialogOpen, setPolicyDialogOpen] = useState(false);
+  const [user, setUser] = useState<User | null>(null);
   const firedReminders = useRef(new Set<string>());
   const [, refreshClock] = useState(0);
   const timezone = useMemo(() => Intl.DateTimeFormat().resolvedOptions().timeZone || "giờ địa phương", []);
@@ -81,6 +90,16 @@ export default function App() {
 
   useEffect(() => {
     if (typeof Notification !== "undefined") setNotificationPermission(Notification.permission);
+  }, []);
+
+  useEffect(() => {
+    const unsubscribe = subscribeToAuth(
+      (u) => {
+        setUser(u);
+      },
+      () => undefined,
+    );
+    return () => unsubscribe();
   }, []);
 
   useEffect(() => {
@@ -372,7 +391,9 @@ export default function App() {
               onClick={() => setAccountPanelOpen((open) => !open)}
             >
               <span aria-hidden="true">◎</span>
-              <span className="account-toggle-label">{t("common", "account")}</span>
+              <span className="account-toggle-label">
+                {user ? getUserLabel(user) : t("common", "account")}
+              </span>
             </button>
             {activeSection === "schedule" && (
               <button className="button button-primary top-add-button" type="button" onClick={() => setDialogSchedule(null)}>
@@ -621,6 +642,14 @@ export default function App() {
             <a className="app-footer-link" href="mailto:phamminhpnhm270709@gmail.com">{t("common", "gmail")}</a>
             <a className="app-footer-link" href="https://github.com/PhamMinh277" target="_blank" rel="noopener noreferrer">{t("common", "github")}</a>
           </div>
+          <div className="app-footer-policies">
+            <button type="button" className="app-footer-link" onClick={() => setPolicyDialogOpen(true)}>
+              {t("common", "privacyPolicy")}
+            </button>
+            <button type="button" className="app-footer-link" onClick={() => setPolicyDialogOpen(true)}>
+              {t("common", "termsOfService")}
+            </button>
+          </div>
         </div>
       </footer>
 
@@ -645,6 +674,16 @@ export default function App() {
           onSave={saveDraft}
           t={t}
         />
+      )}
+      {accountPanelOpen && (
+        <AccountPanel
+          open={accountPanelOpen}
+          onClose={() => setAccountPanelOpen(false)}
+          t={t}
+        />
+      )}
+      {policyDialogOpen && (
+        <PolicyDialog open={policyDialogOpen} onClose={() => setPolicyDialogOpen(false)} t={t} />
       )}
     </div>
   );
