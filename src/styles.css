@@ -2026,6 +2026,8 @@ a {
   .sidebar-caption,
   .sidebar-rule,
   .sidebar-reminder-copy,
+  .sidebar-upcoming-reminders,
+  .sidebar-reminder-setup,
   .sidebar-bottom {
     display: none;
   }
@@ -3837,4 +3839,55 @@ a {
 .section-reveal:nth-child(3) { animation-delay: 0.2s; }
 .section-reveal:nth-child(4) { animation-delay: 0.3s; }
 .section-reveal:nth-child(5) { animation-delay: 0.4s; }
+
+.sidebar-upcoming-reminders {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 8px 10px;
+}
+
+.sidebar-reminder-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 8px;
+  border-radius: 8px;
+  background: #f7f9f5;
+  font-size: 11px;
+  animation: slideUp 0.35s ease-out both;
+}
+
+.sidebar-reminder-item:nth-child(2) { animation-delay: 0.08s; }
+.sidebar-reminder-item:nth-child(3) { animation-delay: 0.16s; }
+.sidebar-reminder-item:nth-child(4) { animation-delay: 0.24s; }
+
+.sidebar-reminder-time {
+  display: grid;
+  width: 34px;
+  height: 34px;
+  flex: 0 0 auto;
+  place-items: center;
+  border-radius: 6px;
+  background: #eaf1e9;
+  color: #174e3a;
+  font-weight: 700;
+  font-size: 11px;
+}
+
+.sidebar-reminder-title {
+  flex: 1;
+  color: #34443a;
+  overflow-wrap: anywhere;
+}
+
+.sidebar-reminder-setup {
+  padding: 6px 10px 10px;
+}
+
+.sidebar-reminder-setup button {
+  width: 100%;
+  padding: 6px 8px;
+  font-size: 10px;
+}
 

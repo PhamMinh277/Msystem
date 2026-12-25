@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { findDueReminders, reminderDueAt } from "./reminders";
+import { findDueReminders, findUpcomingReminders, reminderDueAt } from "./reminders";
 import type { Schedule } from "./types";
 
 const schedule: Schedule = {
@@ -43,5 +43,32 @@ describe("local-time reminders", () => {
     const tooLate = new Date(2025, 0, 1, 0, 2);
 
     expect(findDueReminders([completed, schedule], tooLate)).toHaveLength(0);
+  });
+
+  it("finds upcoming reminders within the next 24 hours", () => {
+    const futureSchedule: Schedule = {
+      ...schedule,
+      startTime: "14:00",
+      reminderMinutes: 30,
+    };
+    const now = new Date(2025, 0, 1, 10, 0);
+    const upcoming = findUpcomingReminders([futureSchedule], now);
+
+    expect(upcoming).toHaveLength(1);
+    expect(upcoming[0].schedule.title).toBe("Hẹn");
+  });
+
+  it("returns no upcoming reminders when reminders are disabled", () => {
+    const now = new Date(2025, 0, 1, 10, 0);
+    const upcoming = findUpcomingReminders([{ ...schedule, reminderMinutes: null }], now);
+
+    expect(upcoming).toHaveLength(0);
+  });
+
+  it("returns no upcoming reminders for past occurrences", () => {
+    const now = new Date(2025, 0, 1, 23, 59);
+    const upcoming = findUpcomingReminders([schedule], now);
+
+    expect(upcoming).toHaveLength(0);
   });
 });

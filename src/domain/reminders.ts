@@ -35,3 +35,24 @@ export function findDueReminders(schedules: Schedule[], now: Date): DueReminder[
 
   return dueReminders;
 }
+
+export function findUpcomingReminders(schedules: Schedule[], now: Date): DueReminder[] {
+  const today = localDateKey(now);
+  const occurrenceDates = [today, addDays(today, 1)];
+  const upcomingReminders: DueReminder[] = [];
+
+  for (const schedule of schedules) {
+    if (schedule.reminderMinutes === null) continue;
+
+    for (const occurrenceDate of occurrenceDates) {
+      if (schedule.completedDates.includes(occurrenceDate) || !occursOnDate(schedule, occurrenceDate)) continue;
+      const dueAt = reminderDueAt(schedule, occurrenceDate);
+      if (!dueAt) continue;
+      const diff = dueAt.getTime() - now.getTime();
+      if (diff <= 0 || diff > 24 * 60 * 60_000) continue;
+      upcomingReminders.push({ schedule, occurrenceDate, dueAt });
+    }
+  }
+
+  return upcomingReminders.sort((a, b) => a.dueAt.getTime() - b.dueAt.getTime());
+}

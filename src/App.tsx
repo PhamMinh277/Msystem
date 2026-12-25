@@ -18,7 +18,7 @@ import {
 import { loadFinance, saveFinance, summarizeFinance, type FinanceEntry } from "./domain/finance";
 import { occursOnDate } from "./domain/recurrence";
 import { clearSchedules, loadSchedules, saveSchedules, type LoadResult } from "./domain/storage";
-import { findDueReminders } from "./domain/reminders";
+import { findDueReminders, findUpcomingReminders } from "./domain/reminders";
 import type { CalendarView, Schedule, ScheduleDraft } from "./domain/types";
 import { useLanguage, type Language } from "./i18n";
 
@@ -71,6 +71,7 @@ export default function App() {
   const firedReminders = useRef(new Set<string>());
   const [, refreshClock] = useState(0);
   const timezone = useMemo(() => Intl.DateTimeFormat().resolvedOptions().timeZone || "giờ địa phương", []);
+  const upcomingReminders = useMemo(() => findUpcomingReminders(schedules, new Date()), [schedules, refreshClock]);
 
   useEffect(() => {
     const timer = window.setInterval(() => refreshClock((value) => value + 1), 60_000);
@@ -318,9 +319,22 @@ export default function App() {
 
         <div className="sidebar-rule" />
         <div className="sidebar-caption">NHẮC NHỞ</div>
-        <div className="sidebar-reminder-copy">
-          <span className="reminder-mini-icon" aria-hidden="true">✦</span>
-          <p>{t("common", "reminderCopy")}</p>
+        {upcomingReminders.length > 0 ? (
+          <div className="sidebar-upcoming-reminders">
+            {upcomingReminders.map(({ schedule, occurrenceDate, dueAt }) => (
+              <div className="sidebar-reminder-item" key={`${schedule.id}:${occurrenceDate}`}>
+                <span className="sidebar-reminder-time">{dueAt.toLocaleTimeString("vi-VN", { hour: "2-digit", minute: "2-digit" })}</span>
+                <span className="sidebar-reminder-title">{schedule.title}</span>
+              </div>
+            ))}
+          </div>
+        ) : (
+          <div className="sidebar-reminder-copy">
+            <span className="reminder-mini-icon" aria-hidden="true">✦</span>
+            <p>{t("common", "reminderCopy")}</p>
+          </div>
+        )}
+        <div className="sidebar-reminder-setup">
           <button type="button" onClick={enableNotifications}>{t("common", "enableNotifications")} <span aria-hidden="true">↗</span></button>
         </div>
 
