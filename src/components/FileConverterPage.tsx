@@ -57,8 +57,17 @@ export default function FileConverterPage({ t }: FileConverterPageProps) {
       return;
     }
     setFile(selected);
-    setToFormat(null);
     setJob(null);
+    if (fmt) {
+      const tgts = targetFormats(fmt);
+      if (tgts.length > 0) {
+        setToFormat(tgts[0]);
+      } else {
+        setToFormat(null);
+      }
+    } else {
+      setToFormat(null);
+    }
   };
 
   const handleSelect = (event: React.ChangeEvent<HTMLInputElement>) => {
@@ -180,7 +189,7 @@ export default function FileConverterPage({ t }: FileConverterPageProps) {
               <select
                 value={toFormat ?? ""}
                 onChange={(event) => setToFormat(event.target.value as ConvertFormat)}
-                disabled={convertDisabled}
+                disabled={job?.status === "converting"}
               >
                 {targets.map((fmt) => (
                   <option key={fmt} value={fmt}>
