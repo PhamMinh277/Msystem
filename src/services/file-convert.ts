@@ -89,9 +89,9 @@ async function docxToPdf(file: File): Promise<Blob> {
   const { value: html } = await mammoth.extractToHtml({ arrayBuffer: ab });
 
   const wrapper = document.createElement("div");
-  wrapper.style.position = "fixed";
+  wrapper.style.position = "absolute";
   wrapper.style.left = "-9999px";
-  wrapper.style.top = "0";
+  wrapper.style.top = "-9999px";
   wrapper.style.width = "800px";
   wrapper.style.fontFamily = "sans-serif";
   wrapper.style.fontSize = "12px";
@@ -161,9 +161,9 @@ async function xlsxToPdf(file: File): Promise<Blob> {
   const ab = await readArrayBuffer(file);
   const workbook = XLSX.read(ab, { type: "array" });
   const wrapper = document.createElement("div");
-  wrapper.style.position = "fixed";
+  wrapper.style.position = "absolute";
   wrapper.style.left = "-9999px";
-  wrapper.style.top = "0";
+  wrapper.style.top = "-9999px";
   wrapper.style.width = "800px";
   wrapper.style.fontFamily = "sans-serif";
   wrapper.style.fontSize = "12px";
