@@ -287,17 +287,11 @@ a {
   animation: ambient-float 5s ease-in-out infinite;
 }
 
-.ambient-object-ring-one {
-  animation: ambient-spin 28s linear infinite;
-}
+.ambient-object-ring-one { transform-style: preserve-3d; animation: ambient-spin 12s linear infinite; }
 
-.ambient-object-ring-two {
-  animation: ambient-spin 39s linear -13s infinite reverse;
-}
+.ambient-object-ring-two { transform-style: preserve-3d; animation: ambient-spin 16s linear -4s infinite reverse; }
 
-.ambient-object-ring-three {
-  animation: ambient-spin 52s linear -27s infinite;
-}
+.ambient-object-ring-three { transform-style: preserve-3d; animation: ambient-spin 20s linear -8s infinite; }
 
 .ambient-dust i:nth-child(3n + 1) {
   animation: ambient-rise 14s ease-in-out infinite;
@@ -321,10 +315,7 @@ a {
   50% { transform: translate3d(0, -13px, 0) rotateY(8deg) rotateX(-5deg); }
 }
 
-@keyframes ambient-spin {
-  from { rotate: 0deg; }
-  to { rotate: 360deg; }
-}
+@keyframes ambient-spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
 
 @keyframes ambient-rise {
   0%, 100% { opacity: 0.45; translate: 0 18px; }
@@ -4549,6 +4540,8 @@ button.primary { position:relative; overflow:hidden; }
 button.primary::after { content:""; position:absolute; inset:0; background:linear-gradient(120deg,transparent 30%,rgba(255,255,255,.45) 50%,transparent 70%); background-size:200% 100%; animation: shimmer 3s linear infinite; pointer-events:none; }
 .vfx-spark { position:absolute; width:6px; height:6px; border-radius:50%; background:radial-gradient(circle,#fff,#236bc2); animation: vfxSpark 1.6s ease-out infinite; }
 @media (prefers-reduced-motion: reduce){ * { animation-duration:.001ms !important; animation-iteration-count:1 !important; transition-duration:.001ms !important; } }
+
+
 
 
 
