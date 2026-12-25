@@ -5,7 +5,15 @@ import { Document, Packer, Paragraph, TextRun } from "docx";
 import { FFmpeg } from "@ffmpeg/ffmpeg";
 import html2canvas from "html2canvas";
 
-pdfjsLib.GlobalWorkerOptions.workerSrc = "/pdf.worker.min.mjs";
+let pdfWorkerUrl: string | null = null;
+async function getPdfWorkerUrl(): Promise<string> {
+  if (pdfWorkerUrl) return pdfWorkerUrl;
+  const res = await fetch("/pdf.worker.min.mjs");
+  const text = await res.text();
+  const blob = new Blob([text], { type: "application/javascript" });
+  pdfWorkerUrl = URL.createObjectURL(blob);
+  return pdfWorkerUrl;
+}
 
 export type ConvertFormat = "docx" | "pdf" | "xlsx" | "mp3" | "mp4";
 
@@ -120,6 +128,7 @@ async function docxToPdf(file: File): Promise<Blob> {
 /* ---------- PDF -> DOCX ---------- */
 async function pdfToDocx(file: File): Promise<Blob> {
   const ab = await readArrayBuffer(file);
+  pdfjsLib.GlobalWorkerOptions.workerSrc = await getPdfWorkerUrl();
   const pdf = await pdfjsLib.getDocument({ data: new Uint8Array(ab) }).promise;
   const texts: string[] = [];
   for (let i = 1; i <= pdf.numPages; i++) {
@@ -237,6 +246,7 @@ async function docxToXlsx(file: File): Promise<Blob> {
 /* ---------- PDF -> XLSX ---------- */
 async function pdfToXlsx(file: File): Promise<Blob> {
   const ab = await readArrayBuffer(file);
+  pdfjsLib.GlobalWorkerOptions.workerSrc = await getPdfWorkerUrl();
   const pdf = await pdfjsLib.getDocument({ data: new Uint8Array(ab) }).promise;
   const lines: string[] = [];
   for (let i = 1; i <= pdf.numPages; i++) {
