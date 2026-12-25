@@ -13,10 +13,8 @@ interface AccountPanelProps {
   t: (section: string, key: string, vars?: Record<string, string | number>) => string;
 }
 
-const providers: Array<{ id: "google" | "apple" | "microsoft"; labelKey: string; glyph: string }> = [
+const providers: Array<{ id: "google"; labelKey: string; glyph: string }> = [
   { id: "google", labelKey: "account.providerGoogle", glyph: "G" },
-  { id: "apple", labelKey: "account.providerApple", glyph: "A" },
-  { id: "microsoft", labelKey: "account.providerMicrosoft", glyph: "M" },
 ];
 
 export default function AccountPanel({ open, onClose, t }: AccountPanelProps) {
