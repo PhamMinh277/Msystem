@@ -4,6 +4,7 @@ import FinancePage from "./components/FinancePage";
 import NewsPage from "./components/NewsPage";
 import OverviewPage from "./components/OverviewPage";
 import FileConverterPage from "./components/FileConverterPage";
+import VirusScannerPage from "./components/VirusScannerPage";
 import AccountPanel from "./components/AccountPanel";
 import PolicyDialog from "./components/PolicyDialog";
 import {
@@ -31,7 +32,7 @@ import type { CalendarView, Schedule, ScheduleDraft } from "./domain/types";
 import { useLanguage, type Language } from "./i18n";
 
 type Toast = { id: string; title: string; date: string; message?: string };
-type AppSection = "overview" | "news" | "schedule" | "finance" | "converter";
+type AppSection = "overview" | "news" | "schedule" | "finance" | "converter" | "scanner";
 
 function createId(): string {
   return globalThis.crypto?.randomUUID?.() ?? `msystem-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
@@ -49,7 +50,7 @@ function readStorage(): LoadResult {
   }
 }
 
-const sectionIds: AppSection[] = ["overview", "news", "schedule", "finance", "converter"];
+const sectionIds: AppSection[] = ["overview", "news", "schedule", "finance", "converter", "scanner"];
 
 export default function App() {
   const { language, setLanguage, t } = useLanguage();
@@ -286,7 +287,7 @@ export default function App() {
     if (id === "overview") return t("common", "overview");
     if (id === "news") return t("common", "news");
     if (id === "schedule") return t("common", "schedule");
-    if (id === "finance") return t("common", "finance");
+    if (id === "finance") return t("common", "finance");    if (id === "scanner") return "Quet virus";
     return t("converter", "record");
   };
 
@@ -295,6 +296,7 @@ export default function App() {
     if (id === "news") return t("common", "navNews");
     if (id === "schedule") return t("common", "navSchedule");
     if (id === "finance") return t("common", "navFinance");
+    if (id === "scanner") return "Quet virus";
     return t("converter", "record");
   };
 
@@ -412,6 +414,7 @@ export default function App() {
             <FinancePage entries={financeEntries} storageError={financeStorageError} disabled={false} onCreate={createFinanceEntry} onDelete={deleteFinanceEntry} t={t} />
           )}
           {activeSection === "converter" && <FileConverterPage t={t} />}
+          {activeSection === "scanner" && <VirusScannerPage />}
 
           {activeSection === "schedule" && (
             <>
@@ -695,3 +698,9 @@ function daysInMonth(year: number, month: number): number {
   date.setUTCFullYear(year, month, 0);
   return date.getUTCDate();
 }
+
+
+
+
+
+

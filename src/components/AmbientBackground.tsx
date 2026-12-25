@@ -1,4 +1,4 @@
-type AmbientSection = "overview" | "news" | "schedule" | "finance" | "converter";
+type AmbientSection = "overview" | "news" | "schedule" | "finance" | "converter" | "scanner";
 
 export default function AmbientBackground({ section }: { section: AmbientSection }) {
   return (
@@ -35,3 +35,4 @@ export default function AmbientBackground({ section }: { section: AmbientSection
     </div>
   );
 }
+
