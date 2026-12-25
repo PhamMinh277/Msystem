@@ -5,7 +5,7 @@ import { Document, Packer, Paragraph, TextRun } from "docx";
 import { FFmpeg } from "@ffmpeg/ffmpeg";
 import html2canvas from "html2canvas";
 
-pdfjsLib.GlobalWorkerOptions.workerSrc = "https://unpkg.com/pdfjs-dist@6.5.438/build/pdf.worker.min.js";
+pdfjsLib.GlobalWorkerOptions.workerSrc = "/pdf.worker.min.mjs";
 
 export type ConvertFormat = "docx" | "pdf" | "xlsx" | "mp3" | "mp4";
 
