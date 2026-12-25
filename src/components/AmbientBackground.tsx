@@ -16,6 +16,11 @@ export default function AmbientBackground({ section }: { section: AmbientSection
         <i />
         <i />
       </div>
+      <div className="ambient-vfx-layer" aria-hidden="true">
+        <span className="vfx-spark" style={{ "--dx": "30px", "--dy": "-50px" } as any} />
+        <span className="vfx-spark" style={{ "--dx": "-20px", "--dy": "-60px", animationDelay: "0.4s" } as any} />
+        <span className="vfx-spark" style={{ "--dx": "40px", "--dy": "-30px", animationDelay: "0.8s" } as any} />
+      </div>
       <div className="ambient-object-stage">
         <div className={`ambient-object ambient-object-${section}`}>
           <span className="ambient-object-ring ambient-object-ring-one" />
