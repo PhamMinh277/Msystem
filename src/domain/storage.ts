@@ -1,5 +1,6 @@
 import { isDateKey } from "./dates";
 import type { RepeatRule, Schedule, ScheduleKind } from "./types";
+import { decryptLocal, encryptLocal } from "../security/crypto";
 
 export const STORAGE_KEY = "nhip:schedules:v1";
 export const DATA_VERSION = 1;
@@ -20,23 +21,28 @@ export function loadSchedules(storage: Storage): LoadResult {
   }
   if (raw === null) return { ok: true, schedules: [] };
 
+  const decrypted = decryptLocal(raw);
+  const payload = decrypted ?? raw;
+  if (!payload) return { ok: true, schedules: [] };
+
   try {
-    const data: unknown = JSON.parse(raw);
+    const data: unknown = JSON.parse(payload);
     if (!isRecord(data) || data.version !== DATA_VERSION || !Array.isArray(data.schedules)) {
-      return { ok: false, message: "Dữ liệu lịch không đúng phiên bản hoặc cấu trúc. Hãy tải bản sao trước khi khôi phục.", raw };
+      return { ok: false, message: "Dữ liệu lịch không đúng phiên bản hoặc cấu trúc. Hãy tải bản sao trước khi khôi phục.", raw: payload };
     }
     if (!data.schedules.every(isSchedule)) {
-      return { ok: false, message: "Một số lịch bị lỗi định dạng. Dữ liệu cũ vẫn được giữ nguyên để bạn khôi phục.", raw };
+      return { ok: false, message: "Một số lịch bị lỗi định dạng. Dữ liệu cũ vẫn được giữ nguyên để bạn khôi phục.", raw: payload };
     }
     return { ok: true, schedules: data.schedules };
   } catch {
-    return { ok: false, message: "Không thể đọc dữ liệu lịch (JSON bị lỗi). Bản gốc vẫn được giữ để bạn tải xuống.", raw };
+    return { ok: false, message: "Không thể đọc dữ liệu lịch (JSON bị lỗi). Bản gốc vẫn được giữ để bạn tải xuống.", raw: payload };
   }
 }
 
 export function saveSchedules(storage: Storage, schedules: Schedule[]): string | null {
   try {
-    storage.setItem(STORAGE_KEY, JSON.stringify({ version: DATA_VERSION, schedules }));
+    const payload = JSON.stringify({ version: DATA_VERSION, schedules });
+    storage.setItem(STORAGE_KEY, encryptLocal(payload));
     return null;
   } catch {
     return "Không lưu được vào bộ nhớ trình duyệt. Hãy kiểm tra dung lượng hoặc quyền lưu trữ.";

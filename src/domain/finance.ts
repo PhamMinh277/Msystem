@@ -1,3 +1,5 @@
+import { decryptLocal, encryptLocal } from "../security/crypto";
+
 export type FinanceKind = "income" | "expense";
 
 export interface FinanceEntry {
@@ -32,23 +34,28 @@ export function loadFinance(storage: Storage): FinanceLoadResult {
   }
   if (raw === null) return { ok: true, entries: [] };
 
+  const decrypted = decryptLocal(raw);
+  const payload = decrypted ?? raw;
+  if (!payload) return { ok: true, entries: [] };
+
   try {
-    const data: unknown = JSON.parse(raw);
+    const data: unknown = JSON.parse(payload);
     if (!isRecord(data) || data.version !== FINANCE_DATA_VERSION || !Array.isArray(data.entries)) {
-      return { ok: false, message: "Dữ liệu tài chính không đúng phiên bản. Bản gốc vẫn được giữ nguyên.", raw };
+      return { ok: false, message: "Dữ liệu tài chính không đúng phiên bản. Bản gốc vẫn được giữ nguyên.", raw: payload };
     }
     if (!data.entries.every(isFinanceEntry)) {
-      return { ok: false, message: "Một số giao dịch bị lỗi định dạng. Bản gốc vẫn được giữ để khôi phục.", raw };
+      return { ok: false, message: "Một số giao dịch bị lỗi định dạng. Bản gốc vẫn được giữ để khôi phục.", raw: payload };
     }
     return { ok: true, entries: data.entries };
   } catch {
-    return { ok: false, message: "Không thể đọc dữ liệu tài chính (JSON bị lỗi). Bản gốc vẫn được giữ.", raw };
+    return { ok: false, message: "Không thể đọc dữ liệu tài chính (JSON bị lỗi). Bản gốc vẫn được giữ.", raw: payload };
   }
 }
 
 export function saveFinance(storage: Storage, entries: FinanceEntry[]): string | null {
   try {
-    storage.setItem(FINANCE_STORAGE_KEY, JSON.stringify({ version: FINANCE_DATA_VERSION, entries }));
+    const payload = JSON.stringify({ version: FINANCE_DATA_VERSION, entries });
+    storage.setItem(FINANCE_STORAGE_KEY, encryptLocal(payload));
     return null;
   } catch {
     return "Không lưu được dữ liệu tài chính vào bộ nhớ trình duyệt.";
